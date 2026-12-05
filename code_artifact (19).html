@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบบันทึกความซื่อสัตย์และของหายได้คืน โรงเรียนธรรมจารินีวิทยา</title>
+  
+  <!-- PWA / Web App Mobile Home Screen Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ความซื่อสัตย์ฯ">
+  <meta name="theme-color" content="#6D28D9">
+  <link id="app-touch-icon" rel="apple-touch-icon" href="">
+  <link id="app-favicon" rel="icon" type="image/png" href="">
+  
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- External Scripts with DEFER (กฎเหล็กข้อ 5: ป้องกันสคริปต์ภายนอกบล็อกหน้าจอ) -->
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+  <style>
+    /* กฎเหล็กข้อ 5: ป้องกัน Popup/Backdrop โปร่งใสลอยบังปุ่ม */
+    .hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    * {
+      font-family: 'Prompt', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #FBF9FF;
+      color: #2E1065;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3E8FF;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C084FC;
+      border-radius: 9999px;
+    }
+
+    /* Glassmorphism & Purple Shadows */
+    .purple-shadow {
+      box-shadow: 0 10px 25px -5px rgba(109, 40, 217, 0.12), 0 8px 10px -6px rgba(109, 40, 217, 0.08);
+    }
+
+    /* Bottom Sheet Transition */
+    .bottom-sheet-panel {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bottom-sheet-closed {
+      transform: translateY(100%);
+    }
+    .bottom-sheet-open {
+      transform: translateY(0%);
+    }
+
+    /* Left Drawer Transition */
+    .drawer-panel {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-closed {
+      transform: translateX(-100%);
+    }
+    .drawer-open {
+      transform: translateX(0%);
+    }
+
+    /* Print A4 Report Styles */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        padding: 15mm !important;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 1. LANDING PAGE (หน้าแรกเข้าสู่ระบบ / ผู้ใช้งานทั่วไป - โทนสีม่วงขาว) -->
+  <!-- ===================================================================== -->
+  <div id="view-landing" class="min-h-screen flex flex-col items-center justify-center px-4 py-10 bg-gradient-to-b from-white via-purple-50/70 to-purple-100/80 text-purple-950 relative overflow-hidden">
+    <!-- Decorative Circles -->
+    <div class="absolute -top-24 -left-24 w-72 h-72 bg-purple-200/40 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-purple-300/30 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="max-w-3xl w-full z-10 flex flex-col items-center text-center">
+      <!-- School Logo Circle -->
+      <div class="relative group mb-5">
+        <div class="w-28 h-28 md:w-32 md:h-32 rounded-full bg-white p-1.5 shadow-xl shadow-purple-900/10 ring-4 ring-purple-200 flex items-center justify-center overflow-hidden">
+          <img id="landing-logo-img" src="" alt="โลโก้โรงเรียนธรรมจารินีวิทยา" class="w-full h-full object-cover rounded-full hidden">
+          <div id="landing-logo-fallback" class="w-full h-full rounded-full bg-gradient-to-tr from-purple-700 to-purple-500 flex flex-col items-center justify-center text-white">
+            <i data-lucide="award" class="w-10 h-10 stroke-[1.75]"></i>
+            <span class="text-[10px] font-semibold mt-0.5 tracking-wider">ธ.ว.</span>
+          </div>
+        </div>
+        <!-- ปุ่มเปลี่ยนโลโก้ เฉพาะแอดมินที่ล็อกอินอยู่ -->
+        <button id="btn-edit-logo-landing" data-click="openLogoModal" class="hidden absolute bottom-0 right-0 w-9 h-9 rounded-full bg-purple-700 hover:bg-purple-800 text-white shadow-lg flex items-center justify-center transition" title="เปลี่ยนโลโก้โรงเรียน (เฉพาะแอดมิน)">
+          <i data-lucide="camera" class="w-4 h-4 stroke-[2]"></i>
+        </button>
+      </div>
+
+      <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold mb-3 border border-purple-200">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-600"></i>
+        โครงงานคุณธรรม งานศิลปหัตถกรรมนักเรียน
+      </span>
+
+      <h1 class="text-2xl md:text-4xl font-bold tracking-tight leading-snug text-purple-950">
+        ระบบบันทึกความซื่อสัตย์และของหายได้คืน
+      </h1>
+      <p class="text-purple-700 text-base md:text-lg font-medium mt-1 mb-8">
+        โรงเรียนธรรมจารินีวิทยา
+      </p>
+
+      <!-- 2 Main Entrance Cards (Purple-White Theme) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 w-full text-left">
+        <!-- Card 1: Registered (Teachers / Admins - Deep Purple Card) -->
+        <div class="bg-gradient-to-br from-purple-800 to-purple-950 text-white rounded-3xl p-6 shadow-xl shadow-purple-900/20 border border-purple-700 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-white/15 text-white flex items-center justify-center mb-4">
+              <i data-lucide="shield-check" class="w-6 h-6 stroke-[1.75]"></i>
+            </div>
+            <h2 class="text-lg font-bold text-white">ผู้ที่ลงทะเบียน (คุณครู / แอดมิน)</h2>
+            <p class="text-xs text-purple-200 mt-1 leading-relaxed">
+              สำหรับคุณครูและผู้ดูแลระบบ เพื่อบันทึกข้อมูลนักเรียนเก็บของได้ บันทึกการส่งคืนเจ้าของ และจัดการข่าวประชาสัมพันธ์
+            </p>
+          </div>
+          <div class="mt-6 flex flex-col sm:flex-row gap-2.5">
+            <button data-click="openAuthModal" data-tab="login" class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-purple-50 text-purple-900 text-sm font-semibold shadow-md flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="log-in" class="w-4 h-4 stroke-[1.75]"></i>
+              เข้าสู่ระบบ
+            </button>
+            <button data-click="openAuthModal" data-tab="register" class="flex-1 py-2.5 px-4 rounded-xl bg-purple-700/60 hover:bg-purple-700 text-white border border-purple-400/40 text-sm font-medium flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-4 h-4 stroke-[1.75]"></i>
+              ลงทะเบียนครูใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: General Users / Students / Parents (Clean White Card) -->
+        <div class="bg-white text-purple-950 rounded-3xl p-6 shadow-xl shadow-purple-900/10 border border-purple-200/80 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center mb-4">
+              <i data-lucide="users" class="w-6 h-6 stroke-[1.75]"></i>
+            </div>
+            <h2 class="text-lg font-bold text-purple-950">ผู้ใช้งานแบบทั่วไป (นักเรียน / ผู้ปกครอง)</h2>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              ติดตามประกาศของหายได้คืน ตรวจสอบรายชื่อนักเรียนคนดีศรีธรรมจารินี และดูสถิติความซื่อสัตย์ได้ทันทีโดยไม่ต้องเข้าสู่ระบบ
+            </p>
+          </div>
+          <div class="mt-6">
+            <button data-click="enterAsGuest" class="w-full py-2.5 px-4 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-200 text-sm font-semibold flex items-center justify-center gap-2 transition">
+              <span>เข้าใช้งานทันที</span>
+              <i data-lucide="arrow-right" class="w-4 h-4 stroke-[2]"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Sync Status -->
+      <div id="landing-sync-badge" class="mt-6 text-xs text-purple-700 font-medium flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>กำลังเชื่อมต่อฐานข้อมูลโรงเรียน...</span>
+      </div>
+
+      <!-- Add to Home Screen Guide Button -->
+      <button data-click="openInstallGuide" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 hover:bg-white text-purple-800 border border-purple-200 shadow-sm text-xs font-semibold transition">
+        <i data-lucide="smartphone" class="w-4 h-4 text-purple-600"></i>
+        <span>วิธีติดตั้งแอปลงหน้าจอมือถือ (โลโก้โรงเรียน)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN APPLICATION SHELL (Navbar + Drawer + Pages)                   -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-purple-100 px-4 py-3 flex items-center justify-between gap-2 no-print">
+      <div class="flex items-center gap-3 min-w-0">
+        <button data-click="toggleDrawer" class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 transition shrink-0" aria-label="เปิดเมนู">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div data-click="navigate" data-page="home" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+          <div class="w-9 h-9 rounded-full bg-purple-100 p-0.5 border border-purple-200 overflow-hidden shrink-0 flex items-center justify-center">
+            <img id="nav-logo-img" src="" alt="โลโก้" class="w-full h-full object-cover rounded-full hidden">
+            <span id="nav-logo-fallback" class="text-xs font-bold text-purple-700">ธ.ว.</span>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-purple-950 truncate">ระบบบันทึกความซื่อสัตย์และของหายได้คืน</h1>
+            <p class="text-[11px] text-purple-600 truncate">โรงเรียนธรรมจารินีวิทยา</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Notification Bell -->
+        <div class="relative">
+          <button data-click="toggleNotifications" class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 relative transition" aria-label="การแจ้งเตือน">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span id="notif-badge" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          </button>
+
+          <!-- Notification Popover -->
+          <div id="notif-popover" class="hidden absolute right-0 mt-2 w-80 max-w-[90vw] bg-white rounded-2xl shadow-2xl border border-purple-100 overflow-hidden z-40">
+            <div class="px-4 py-3 bg-purple-50/80 border-b border-purple-100 flex items-center justify-between">
+              <span class="text-xs font-bold text-purple-950">การแจ้งเตือนล่าสุด</span>
+              <button data-click="closeNotifications" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-purple-50"></div>
+          </div>
+        </div>
+
+        <!-- User Profile Pill -->
+        <button data-click="handleProfilePillClick" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 border border-purple-200/80 transition">
+          <div class="w-7 h-7 rounded-full bg-purple-700 text-white text-xs font-bold flex items-center justify-center overflow-hidden">
+            <img id="nav-user-avatar" src="" alt="โปรไฟล์" class="w-full h-full object-cover hidden">
+            <span id="nav-user-initial">ท</span>
+          </div>
+          <div class="hidden sm:block text-left">
+            <div id="nav-user-name" class="text-xs font-bold text-purple-950 leading-tight max-w-[120px] truncate">เข้าสู่ระบบ / ทั่วไป</div>
+            <div id="nav-user-role" class="text-[10px] text-purple-600 leading-tight">ผู้ใช้งานทั่วไป</div>
+          </div>
+        </button>
+      </div>
+    </header>
+
+    <!-- Left Drawer Backdrop & Panel -->
+    <div id="drawer-backdrop" data-click="closeDrawer" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs no-print"></div>
+    <aside id="left-drawer" class="drawer-panel drawer-closed fixed top-0 left-0 bottom-0 w-72 max-w-[82vw] bg-white z-50 shadow-2xl border-r border-purple-100 flex flex-col justify-between no-print">
+      <div>
+        <div class="p-5 bg-gradient-to-br from-purple-800 to-purple-950 text-white flex items-center justify-between">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-full bg-white p-0.5 shrink-0 overflow-hidden flex items-center justify-center">
+              <img id="drawer-logo-img" src="" alt="โลโก้" class="w-full h-full object-cover rounded-full hidden">
+              <span id="drawer-logo-fallback" class="text-xs font-bold text-purple-800">ธ.ว.</span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold truncate">ธรรมจารินีวิทยา</div>
+              <div id="drawer-user-status" class="text-[11px] text-purple-200 truncate">โหมดผู้ใช้งานทั่วไป</div>
+            </div>
+          </div>
+          <button data-click="closeDrawer" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav class="p-3 space-y-1 text-xs font-medium text-slate-700">
+          <button data-click="navigate" data-page="home" class="drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="home" class="w-4 h-4 text-purple-700"></i>
+            <span>หน้าหลัก & ประชาสัมพันธ์</span>
+          </button>
+          <button id="menu-record" data-click="navigate" data-page="record" class="hidden drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-purple-700"></i>
+            <span>บันทึกเก็บของได้ (ความซื่อสัตย์)</span>
+          </button>
+          <button data-click="navigate" data-page="board" class="drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="search" class="w-4 h-4 text-purple-700"></i>
+            <span>กระดานของหาย / รับคืน</span>
+          </button>
+          <button data-click="navigate" data-page="dashboard" class="drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="trophy" class="w-4 h-4 text-purple-700"></i>
+            <span>เวทีคนดี & แดชบอร์ดสรุปผล</span>
+          </button>
+          <button data-click="openBottomSheet" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-purple-700"></i>
+            <span>เปิดแถบสถิติด่วน (Bottom Sheet)</span>
+          </button>
+          <button id="menu-profile" data-click="navigate" data-page="profile" class="hidden drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="user-cog" class="w-4 h-4 text-purple-700"></i>
+            <span>ข้อมูลส่วนตัว / รูปโปรไฟล์</span>
+          </button>
+          <button id="menu-admin" data-click="navigate" data-page="admin" class="hidden drawer-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-purple-50 transition text-left">
+            <i data-lucide="shield" class="w-4 h-4 text-purple-700"></i>
+            <span>จัดการระบบ & อนุมัติครู (Admin)</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-purple-100 space-y-1.5 text-xs">
+        <button data-click="backToLanding" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 font-semibold transition">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span>กลับหน้าแรก (เลือกบทบาท)</span>
+        </button>
+        <button id="btn-logout" data-click="logoutUser" class="hidden w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>ออกจากระบบ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+      <!-- PAGE: HOME -->
+      <section id="page-home" class="page-section space-y-6">
+        <!-- Carousel Banner -->
+        <div class="bg-gradient-to-br from-purple-800 via-purple-900 to-indigo-950 text-white rounded-3xl overflow-hidden purple-shadow relative">
+          <div id="carousel-content" class="min-h-[190px] flex items-center justify-center"></div>
+          <div class="px-5 py-3 bg-black/20 flex items-center justify-between">
+            <div id="carousel-dots" class="flex items-center gap-1.5"></div>
+            <div class="flex items-center gap-2">
+              <button id="btn-open-add-slide" data-click="openSlideModal" class="hidden px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-purple-950 text-[11px] font-bold flex items-center gap-1 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>เพิ่มสไลด์</span>
+              </button>
+              <button data-click="prevSlide" class="p-1.5 rounded-full bg-white/15 hover:bg-white/25 transition" aria-label="ก่อนหน้า">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button data-click="nextSlide" class="p-1.5 rounded-full bg-white/15 hover:bg-white/25 transition" aria-label="ถัดไป">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Quick Shortcut Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <button data-click="handleShortcutRecord" class="bg-white hover:bg-purple-50/70 p-4 rounded-2xl border border-purple-100 purple-shadow text-left transition flex flex-col justify-between">
+            <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mb-3">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-purple-950">บันทึกเก็บของได้</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">สำหรับคุณครูบันทึกความดี</div>
+            </div>
+          </button>
+
+          <button data-click="navigate" data-page="board" class="bg-white hover:bg-purple-50/70 p-4 rounded-2xl border border-purple-100 purple-shadow text-left transition flex flex-col justify-between">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center mb-3">
+              <i data-lucide="package-search" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-purple-950">กระดานของหาย</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ตรวจสอบของรอรับคืน</div>
+            </div>
+          </button>
+
+          <button data-click="navigate" data-page="dashboard" class="bg-white hover:bg-purple-50/70 p-4 rounded-2xl border border-purple-100 purple-shadow text-left transition flex flex-col justify-between">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+              <i data-lucide="award" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-purple-950">เวทีคนดี & สถิติ</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">จัดอันดับนักเรียนดีเด่น</div>
+            </div>
+          </button>
+
+          <button data-click="openBottomSheet" class="bg-white hover:bg-purple-50/70 p-4 rounded-2xl border border-purple-100 purple-shadow text-left transition flex flex-col justify-between">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center mb-3">
+              <i data-lucide="pie-chart" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-purple-950">สรุปยอดด่วน</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ดูภาพรวมความซื่อสัตย์</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Latest 3 Items -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base sm:text-lg font-bold text-purple-950 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-5 h-5 text-purple-600"></i>
+              <span>รายการบันทึกความซื่อสัตย์ล่าสุด</span>
+            </h2>
+            <button data-click="navigate" data-page="board" class="text-xs font-semibold text-purple-700 hover:underline flex items-center gap-1">
+              <span>ดูทั้งหมด</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="home-latest-items" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- PAGE: RECORD FOUND ITEM (Teachers & Admins) -->
+      <section id="page-record" class="hidden page-section max-w-2xl mx-auto">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-purple-100 purple-shadow">
+          <div class="flex items-center gap-3 mb-6">
+            <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+              <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-purple-950">บันทึกนักเรียนเก็บของได้ (ความซื่อสัตย์)</h2>
+              <p class="text-xs text-slate-500">ครูผู้บันทึก: <span id="record-teacher-display" class="font-semibold text-purple-700">-</span></p>
+            </div>
+          </div>
+
+          <form id="form-record-item" data-submit="submitRecordItem" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-purple-950 mb-1">รหัสนักเรียนผู้เก็บได้ *</label>
+                <input id="rec-student-id" data-input="lookupStudentById" type="text" required placeholder="เช่น 10001" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อ - ชั้นเรียน (แสดงอัตโนมัติ)</label>
+                <input id="rec-student-info" type="text" readonly placeholder="พิมพ์รหัสนักเรียนด้านซ้าย" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-100 bg-purple-50/60 text-sm text-purple-950">
+                <input id="rec-student-name" type="hidden">
+                <input id="rec-student-class" type="hidden">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อสิ่งของที่พบ *</label>
+                <input id="rec-title" type="text" required placeholder="เช่น กระเป๋าสตางค์สีดำ, นาฬิกา" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-purple-950 mb-1">หมวดหมู่สิ่งของ</label>
+                <select id="rec-category" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                  <option value="เงินสด / กระเป๋าสตางค์">เงินสด / กระเป๋าสตางค์</option>
+                  <option value="อุปกรณ์อิเล็กทรอนิกส์ / มือถือ">อุปกรณ์อิเล็กทรอนิกส์ / มือถือ</option>
+                  <option value="เครื่องประดับ / นาฬิกา / แว่นตา">เครื่องประดับ / นาฬิกา / แว่นตา</option>
+                  <option value="อุปกรณ์การเรียน / หนังสือ">อุปกรณ์การเรียน / หนังสือ</option>
+                  <option value="ของใช้ส่วนตัว / ขวดน้ำ">ของใช้ส่วนตัว / ขวดน้ำ</option>
+                  <option value="อื่นๆ">อื่นๆ</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1">สถานที่ที่พบ *</label>
+              <input id="rec-location" type="text" required placeholder="เลือกปุ่มด่วนด้านล่างหรือพิมพ์ระบุสถานที่" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" data-click="setQuickLocation" data-loc="ตึกสว่าง" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">ตึกสว่าง</button>
+                <button type="button" data-click="setQuickLocation" data-loc="ตึกกัลยา" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">ตึกกัลยา</button>
+                <button type="button" data-click="setQuickLocation" data-loc="ตึกพรหม" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">ตึกพรหม</button>
+                <button type="button" data-click="setQuickLocation" data-loc="ตึกพุทธา" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">ตึกพุทธา</button>
+                <button type="button" data-click="setQuickLocation" data-loc="โรงอาหาร" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">โรงอาหาร</button>
+                <button type="button" data-click="setQuickLocation" data-loc="ลานหน้าเสาธง" class="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 text-[11px] font-medium border border-purple-200/60">ลานหน้าเสาธง</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1">รายละเอียดเพิ่มเติม</label>
+              <textarea id="rec-description" rows="2" placeholder="ระบุลักษณะเด่น สี หรือจุดที่เก็บได้..." class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1.5">รูปถ่ายสิ่งของ (ถ่ายภาพสด หรือ เลือกจากเครื่อง)</label>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>ถ่ายภาพสด</span>
+                  <input type="file" accept="image/*" capture="environment" data-change="handleImageSelect" data-target="record" class="hidden">
+                </label>
+                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="image" class="w-4 h-4"></i>
+                  <span>เลือกจากเครื่อง</span>
+                  <input type="file" accept="image/*" data-change="handleImageSelect" data-target="record" class="hidden">
+                </label>
+              </div>
+              <div id="rec-image-preview-wrap" class="hidden mt-3 relative rounded-2xl overflow-hidden border border-purple-200">
+                <img id="rec-image-preview" src="" alt="ตัวอย่างภาพ" class="w-full max-h-56 object-cover">
+                <button type="button" data-click="clearRecordImage" class="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold shadow-lg shadow-purple-700/25 flex items-center justify-center gap-2 transition">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>บันทึกข้อมูลความซื่อสัตย์</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAGE: LOST & FOUND BOARD -->
+      <section id="page-board" class="hidden page-section space-y-5">
+        <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-purple-950">กระดานของหาย / ส่งคืนเจ้าของ</h2>
+              <p class="text-xs text-slate-500">ตรวจสอบรายการสิ่งของที่นักเรียนเก็บได้ในโรงเรียน</p>
+            </div>
+            <div class="relative w-full sm:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-purple-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" data-input="filterBoard" placeholder="ค้นหาสิ่งของ, สถานที่, ชื่อนักเรียน..." class="w-full pl-9 pr-4 py-2 rounded-full border border-purple-200 text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button data-click="setBoardTab" data-status="ALL" class="board-tab-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-700 text-white transition shrink-0">ทั้งหมด</button>
+            <button data-click="setBoardTab" data-status="รอเจ้าของมารับ" class="board-tab-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 hover:bg-purple-100 transition shrink-0">รอเจ้าของมารับ</button>
+            <button data-click="setBoardTab" data-status="ส่งคืนเจ้าของแล้ว" class="board-tab-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 hover:bg-purple-100 transition shrink-0">ส่งคืนเจ้าของแล้ว</button>
+          </div>
+        </div>
+
+        <div id="board-items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- PAGE: HALL OF FAME & DASHBOARD -->
+      <section id="page-dashboard" class="hidden page-section">
+        <div id="print-area" class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-purple-950">เวทีคนดี & แดชบอร์ดสรุปผลความซื่อสัตย์</h2>
+              <p id="print-date-subtitle" class="text-xs text-slate-500">โรงเรียนธรรมจารินีวิทยา</p>
+            </div>
+            <button id="btn-print-report" data-click="printA4Report" class="hidden no-print px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold flex items-center gap-2 self-start transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>พิมพ์รายงาน / บันทึก PDF (A4)</span>
+            </button>
+          </div>
+
+          <!-- 4 Summary Stat Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-gradient-to-br from-purple-700 to-purple-900 text-white p-4 rounded-2xl shadow">
+              <div class="text-xs text-purple-200">บันทึกความดีทั้งหมด</div>
+              <div id="stat-total" class="text-2xl sm:text-3xl font-bold mt-1">0</div>
+              <div class="text-[10px] text-purple-200 mt-1">รายการ</div>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-500 to-teal-700 text-white p-4 rounded-2xl shadow">
+              <div class="text-xs text-emerald-100">ส่งคืนสำเร็จ</div>
+              <div id="stat-returned" class="text-2xl sm:text-3xl font-bold mt-1">0</div>
+              <div class="text-[10px] text-emerald-100 mt-1">รายการ</div>
+            </div>
+            <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 rounded-2xl shadow">
+              <div class="text-xs text-amber-100">รอเจ้าของมารับ</div>
+              <div id="stat-waiting" class="text-2xl sm:text-3xl font-bold mt-1">0</div>
+              <div class="text-[10px] text-amber-100 mt-1">รายการ</div>
+            </div>
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-800 text-white p-4 rounded-2xl shadow">
+              <div class="text-xs text-indigo-100">อัตราความสำเร็จ</div>
+              <div id="stat-rate" class="text-2xl sm:text-3xl font-bold mt-1">0%</div>
+              <div class="text-[10px] text-indigo-100 mt-1">ของหายได้คืน</div>
+            </div>
+          </div>
+
+          <!-- Hall of Fame Podium & Leaderboard -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 border border-purple-100 purple-shadow flex flex-col justify-between">
+              <div class="text-center mb-4">
+                <span class="px-3 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Hall of Fame</span>
+                <h3 class="text-base font-bold text-purple-950 mt-1">สุดยอดคนดีศรีธรรมจารินี (Top 3)</h3>
+              </div>
+              <div id="hall-podium" class="flex items-end justify-center gap-2 pt-4"></div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 border border-purple-100 purple-shadow overflow-hidden">
+              <h3 class="text-base font-bold text-purple-950 mb-3">ตารางจัดอันดับแต้มความดีของนักเรียน</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-purple-100 text-purple-900 bg-purple-50/70">
+                      <th class="py-2.5 px-3 rounded-tl-xl">อันดับ</th>
+                      <th class="py-2.5 px-3">รหัส</th>
+                      <th class="py-2.5 px-3">ชื่อ-นามสกุล</th>
+                      <th class="py-2.5 px-3">ชั้นเรียน</th>
+                      <th class="py-2.5 px-3 text-right rounded-tr-xl">ความดี</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaderboard-tbody" class="divide-y divide-purple-50"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Analytics Charts -->
+          <div id="admin-charts-section" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow">
+              <h3 class="text-sm font-bold text-purple-950 mb-3">สถิติจุดที่พบของบ่อย (เชิงพื้นที่)</h3>
+              <div class="h-60 relative">
+                <canvas id="chart-locations"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow">
+              <h3 class="text-sm font-bold text-purple-950 mb-3">สัดส่วนสถานะการส่งคืนเจ้าของ</h3>
+              <div class="h-60 relative">
+                <canvas id="chart-status"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Signature Block for A4 Print -->
+          <div class="hidden print:grid grid-cols-2 gap-8 pt-12 text-center text-xs">
+            <div>
+              <p>ลงชื่อ......................................................ผู้รายงาน</p>
+              <p class="mt-1">(......................................................)</p>
+              <p class="mt-0.5">ครูผู้รับผิดชอบโครงงานคุณธรรม</p>
+            </div>
+            <div>
+              <p>ลงชื่อ......................................................ผู้รับรอง</p>
+              <p class="mt-1">(......................................................)</p>
+              <p class="mt-0.5">ผู้อำนวยการโรงเรียนธรรมจารินีวิทยา</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: PROFILE -->
+      <section id="page-profile" class="hidden page-section max-w-lg mx-auto">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-purple-100 purple-shadow">
+          <h2 class="text-lg font-bold text-purple-950 mb-5">ข้อมูลส่วนตัว & เปลี่ยนรูปโปรไฟล์</h2>
+          <form data-submit="submitProfileUpdate" class="space-y-4">
+            <div class="flex flex-col items-center">
+              <div class="w-24 h-24 rounded-full bg-purple-100 border-2 border-purple-300 overflow-hidden flex items-center justify-center mb-2">
+                <img id="profile-avatar-preview" src="" alt="โปรไฟล์" class="w-full h-full object-cover hidden">
+                <i id="profile-avatar-fallback" data-lucide="user" class="w-10 h-10 text-purple-500"></i>
+              </div>
+              <label class="cursor-pointer px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-semibold border border-purple-200">
+                <span>เลือกรูปโปรไฟล์ใหม่</span>
+                <input type="file" accept="image/*" data-change="handleImageSelect" data-target="profile" class="hidden">
+              </label>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อผู้ใช้งาน (Username)</label>
+              <input id="prof-username" type="text" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-purple-100 bg-slate-50 text-sm text-slate-500">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อ-นามสกุล *</label>
+              <input id="prof-fullname" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-purple-950 mb-1">ตำแหน่ง</label>
+              <input id="prof-position" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm">
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold transition">บันทึกการเปลี่ยนแปลง</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PAGE: ADMIN PANEL -->
+      <section id="page-admin" class="hidden page-section space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-purple-950">แผงควบคุมผู้ดูแลระบบ (Admin Panel)</h2>
+          <button data-click="refreshServerData" class="px-3.5 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>ซิงค์ข้อมูลล่าสุด</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Approve Teachers -->
+          <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow space-y-3">
+            <h3 class="text-sm font-bold text-purple-950">1. อนุมัติ / ระงับสิทธิ์คุณครู</h3>
+            <div id="admin-users-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+
+          <!-- Manage Students -->
+          <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow space-y-3">
+            <h3 class="text-sm font-bold text-purple-950">2. ฐานข้อมูลนักเรียน (<span id="admin-student-count">0</span> คน)</h3>
+            <form id="form-add-student" data-submit="submitAddStudent" class="grid grid-cols-3 gap-2">
+              <input id="adm-st-id" type="text" required placeholder="รหัส (10006)" class="px-2.5 py-2 rounded-xl border border-purple-200 text-xs">
+              <input id="adm-st-name" type="text" required placeholder="ชื่อ-นามสกุล" class="px-2.5 py-2 rounded-xl border border-purple-200 text-xs">
+              <div class="flex gap-1">
+                <input id="adm-st-class" type="text" required placeholder="ชั้น" class="w-full px-2.5 py-2 rounded-xl border border-purple-200 text-xs">
+                <button type="submit" class="px-3 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold shrink-0">+</button>
+              </div>
+            </form>
+            <div id="admin-students-list" class="divide-y divide-purple-50 max-h-56 overflow-y-auto text-xs"></div>
+          </div>
+
+          <!-- Manage Slides -->
+          <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-purple-950">3. จัดการสไลด์ประชาสัมพันธ์</h3>
+              <button data-click="openSlideModal" class="px-3 py-1 rounded-lg bg-purple-700 text-white text-xs font-semibold">+ เพิ่มสไลด์</button>
+            </div>
+            <div id="admin-slides-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+          </div>
+
+          <!-- Logo & Web App URL -->
+          <div class="bg-white rounded-3xl p-5 border border-purple-100 purple-shadow space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-purple-950 mb-2">4. โลโก้โรงเรียน & ไอคอน Web App</h3>
+              <button data-click="openLogoModal" class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 text-xs font-semibold">เปลี่ยนรูปโลโก้โรงเรียน</button>
+            </div>
+            <div class="pt-3 border-t border-purple-100">
+              <h3 class="text-sm font-bold text-purple-950 mb-1">5. เชื่อมต่อ Web App URL (กรณีโฮสต์ภายนอก)</h3>
+              <div class="flex gap-2">
+                <input id="adm-webapp-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl border border-purple-200 text-xs">
+                <button data-click="saveWebAppUrl" class="px-3.5 py-2 rounded-xl bg-purple-700 text-white text-xs font-semibold">บันทึก</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM SHEET (แถบสถิติด่วนเลื่อนขึ้นจากด้านล่าง)                      -->
+  <!-- ===================================================================== -->
+  <div id="bottom-sheet-backdrop" data-click="closeBottomSheet" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-xs no-print"></div>
+  <div id="bottom-sheet" class="bottom-sheet-panel bottom-sheet-closed fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl p-6 max-w-xl mx-auto shadow-2xl border-t border-purple-100 no-print">
+    <div class="w-12 h-1.5 rounded-full bg-purple-200 mx-auto mb-4"></div>
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-base font-bold text-purple-950">สรุปสถิติความซื่อสัตย์แบบด่วน</h3>
+      <button data-click="closeBottomSheet" class="p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="grid grid-cols-4 gap-2 text-center mb-4">
+      <div class="p-3 rounded-2xl bg-purple-50">
+        <div id="bs-total" class="text-lg font-bold text-purple-900">0</div>
+        <div class="text-[10px] text-slate-500">ทั้งหมด</div>
+      </div>
+      <div class="p-3 rounded-2xl bg-emerald-50">
+        <div id="bs-returned" class="text-lg font-bold text-emerald-700">0</div>
+        <div class="text-[10px] text-slate-500">คืนแล้ว</div>
+      </div>
+      <div class="p-3 rounded-2xl bg-amber-50">
+        <div id="bs-waiting" class="text-lg font-bold text-amber-700">0</div>
+        <div class="text-[10px] text-slate-500">รอรับคืน</div>
+      </div>
+      <div class="p-3 rounded-2xl bg-indigo-50">
+        <div id="bs-rate" class="text-lg font-bold text-indigo-700">0%</div>
+        <div class="text-[10px] text-slate-500">สำเร็จ</div>
+      </div>
+    </div>
+    <div class="mb-4">
+      <div class="flex justify-between text-xs font-semibold text-purple-900 mb-1">
+        <span>อัตราการส่งคืนเจ้าของสำเร็จ</span>
+        <span id="bs-progress-label">0%</span>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-purple-100 overflow-hidden">
+        <div id="bs-progress-bar" class="h-full bg-purple-700 rounded-full transition-all" style="width: 0%"></div>
+      </div>
+    </div>
+    <button data-click="goDashboardFromSheet" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold">ดูเวทีคนดี & รายงานฉบับเต็ม</button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: LOGIN & REGISTER TEACHER                                     -->
+  <!-- ===================================================================== -->
+  <div id="modal-auth" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 relative max-h-[90vh] overflow-y-auto">
+      <button data-click="closeAuthModal" class="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex gap-2 p-1 rounded-2xl bg-purple-50 mb-5 mt-2">
+        <button id="tab-btn-login" data-click="switchAuthTab" data-tab="login" class="flex-1 py-2 rounded-xl text-xs font-bold bg-purple-700 text-white transition">เข้าสู่ระบบ</button>
+        <button id="tab-btn-register" data-click="switchAuthTab" data-tab="register" class="flex-1 py-2 rounded-xl text-xs font-bold text-purple-800 transition">ลงทะเบียนครูใหม่</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="form-login" data-submit="submitLogin" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อผู้ใช้งาน (Username)</label>
+          <input id="login-username" type="text" required placeholder="กรอก Username" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">รหัสผ่าน (Password)</label>
+          <input id="login-password" type="password" required placeholder="กรอกรหัสผ่าน" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm">
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold transition">เข้าสู่ระบบ</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="form-register" data-submit="submitRegister" class="hidden space-y-3">
+        <div class="flex flex-col items-center">
+          <div class="w-16 h-16 rounded-full bg-purple-100 overflow-hidden flex items-center justify-center mb-1.5 border border-purple-200">
+            <img id="reg-avatar-preview" src="" alt="โปรไฟล์" class="w-full h-full object-cover hidden">
+            <i id="reg-avatar-fallback" data-lucide="camera" class="w-6 h-6 text-purple-500"></i>
+          </div>
+          <label class="cursor-pointer text-[11px] font-semibold text-purple-700 hover:underline">
+            <span>แนบรูปโปรไฟล์ (ไม่บังคับ)</span>
+            <input type="file" accept="image/*" data-change="handleImageSelect" data-target="register" class="hidden">
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อ-นามสกุล คุณครู *</label>
+          <input id="reg-fullname" type="text" required placeholder="เช่น นางสาวสมใจ รักดี" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">ตำแหน่ง *</label>
+          <input id="reg-position" type="text" required placeholder="เช่น ครูกลุ่มสาระสังคมศึกษา" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-purple-950 mb-1">Username *</label>
+            <input id="reg-username" type="text" required class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-purple-950 mb-1">Password *</label>
+            <input id="reg-password" type="password" required class="w-full px-3 py-2 rounded-xl border border-purple-200 text-xs">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition">ส่งคำขอลงทะเบียน (รออนุมัติ)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CLAIM ITEM (บันทึกเจ้าของมารับคืน)                          -->
+  <!-- ===================================================================== -->
+  <div id="modal-claim" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 relative">
+      <button data-click="closeClaimModal" class="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <h3 class="text-base font-bold text-purple-950">บันทึกเจ้าของมารับคืน</h3>
+      <p id="claim-item-title-display" class="text-xs text-purple-700 mt-1 mb-4"></p>
+
+      <form data-submit="submitClaimItem" class="space-y-4">
+        <input id="claim-item-id" type="hidden">
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">ชื่อ-นามสกุล / ชั้นเรียน ของผู้มารับคืน *</label>
+          <input id="claim-owner-name" type="text" required placeholder="เช่น ด.ญ.มานี มีใจ ม.2/3" class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">ภาพถ่ายหลักฐานการส่งคืน (ไม่บังคับ)</label>
+          <label class="cursor-pointer w-full py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>ถ่ายภาพ / แนบหลักฐานการรับคืน</span>
+            <input type="file" accept="image/*" data-change="handleImageSelect" data-target="claim" class="hidden">
+          </label>
+          <div id="claim-image-preview-wrap" class="hidden mt-2 rounded-xl overflow-hidden border border-purple-200">
+            <img id="claim-image-preview" src="" alt="หลักฐาน" class="w-full max-h-44 object-cover">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">ยืนยันการส่งคืนเจ้าของแล้ว</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADD SLIDE (เพิ่มสไลด์ประชาสัมพันธ์)                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-slide" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 relative">
+      <button data-click="closeSlideModal" class="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <h3 class="text-base font-bold text-purple-950 mb-4">เพิ่มสไลด์ประชาสัมพันธ์ / ยกย่องคนดี</h3>
+      <form data-submit="submitAddSlide" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">หัวข้อข่าว / เรื่องราวความดี *</label>
+          <input id="slide-title" type="text" required placeholder="เช่น ขอชื่นชมนักเรียนเก็บเงินคืนเจ้าของ" class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-purple-950 mb-1">รายละเอียด</label>
+          <textarea id="slide-desc" rows="3" placeholder="รายละเอียดเพิ่มเติม..." class="w-full px-3.5 py-2 rounded-xl border border-purple-200 text-xs"></textarea>
+        </div>
+        <div>
+          <label class="cursor-pointer w-full py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="image-plus" class="w-4 h-4"></i>
+            <span>แนบรูปภาพประกอบสไลด์ (ไม่บังคับ)</span>
+            <input type="file" accept="image/*" data-change="handleImageSelect" data-target="slide" class="hidden">
+          </label>
+          <div id="slide-image-preview-wrap" class="hidden mt-2 rounded-xl overflow-hidden border border-purple-200">
+            <img id="slide-image-preview" src="" alt="สไลด์" class="w-full max-h-40 object-cover">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold">เผยแพร่สไลด์</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: EDIT SCHOOL LOGO (เปลี่ยนโลโก้โรงเรียน - เฉพาะแอดมิน)        -->
+  <!-- ===================================================================== -->
+  <div id="modal-logo" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border border-purple-100 relative">
+      <button data-click="closeLogoModal" class="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <h3 class="text-base font-bold text-purple-950 mb-1">เปลี่ยนโลโก้โรงเรียน</h3>
+      <p class="text-xs text-slate-500 mb-4">รูปนี้จะถูกใช้เป็นตราโรงเรียนและไอคอนแอปบนมือถือ</p>
+      <div class="w-28 h-28 rounded-full bg-purple-100 mx-auto mb-4 overflow-hidden border-2 border-purple-300 flex items-center justify-center">
+        <img id="logo-modal-preview" src="" alt="โลโก้" class="w-full h-full object-cover hidden">
+        <i id="logo-modal-fallback" data-lucide="award" class="w-10 h-10 text-purple-600"></i>
+      </div>
+      <label class="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 text-xs font-semibold mb-4">
+        <i data-lucide="upload" class="w-4 h-4"></i>
+        <span>เลือกรูปโลโก้ใหม่</span>
+        <input type="file" accept="image/*" data-change="handleImageSelect" data-target="logo" class="hidden">
+      </label>
+      <button data-click="submitSchoolLogo" class="w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold">บันทึกโลโก้โรงเรียน</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: INSTALL TO HOME SCREEN GUIDE (วิธีติดตั้งแอปลงหน้าจอมือถือ) -->
+  <!-- ===================================================================== -->
+  <div id="modal-install" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/55 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-100 relative max-h-[90vh] overflow-y-auto">
+      <button data-click="closeInstallGuide" class="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-600">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 overflow-hidden border border-purple-200">
+          <img id="install-guide-logo" src="" alt="โลโก้" class="w-full h-full object-cover hidden">
+          <i id="install-guide-fallback" data-lucide="smartphone" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-purple-950">ติดตั้งแอปไว้ที่หน้าจอมือถือ</h3>
+          <p class="text-xs text-slate-500">เปิดใช้งานได้ทันทีด้วยไอคอนโลโก้โรงเรียน</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-700">
+        <div class="p-3.5 rounded-2xl bg-purple-50/70 border border-purple-100">
+          <div class="font-bold text-purple-900 mb-1 flex items-center gap-1.5">
+            <span>1. เตรียมโลโก้โรงเรียนให้เรียบร้อย</span>
+          </div>
+          <p class="text-slate-600 leading-relaxed">
+            ให้แอดมินเข้าสู่ระบบ (admin / 1234) แล้วกดปุ่มกล้องถ่ายรูปตรงโลโก้หน้าแรก เพื่ออัปโหลดรูปโลโก้โรงเรียนก่อน (ระบบจะตั้งรูปนั้นเป็นไอคอนแอปให้อัตโนมัติ)
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="font-bold text-slate-900 mb-1">2. สำหรับมือถือ Android (เปิดด้วย Chrome)</div>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>เปิดลิงก์ Web App (ลงท้ายด้วย <b>/exec</b>) ในแอป <b>Google Chrome</b></li>
+            <li>กดปุ่ม <b>จุด 3 จุด (⋮)</b> มุมขวาบนของเบราว์เซอร์</li>
+            <li>เลือก <b>"เพิ่มลงในหน้าจอหลัก" (Add to Home screen)</b></li>
+            <li>ตั้งชื่อแอป เช่น <b>ความซื่อสัตย์ฯ</b> แล้วกด <b>เพิ่ม</b></li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+          <div class="font-bold text-slate-900 mb-1">3. สำหรับ iPhone / iPad (เปิดด้วย Safari)</div>
+          <ol class="list-decimal list-inside space-y-1 text-slate-600">
+            <li>เปิดลิงก์ Web App ในแอป <b>Safari</b></li>
+            <li>กดปุ่ม <b>แชร์ (Share)</b> รูปสี่เหลี่ยมมีลูกศรชี้ขึ้นด้านล่าง</li>
+            <li>เลื่อนลงมาเลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</b></li>
+            <li>กด <b>เพิ่ม (Add)</b> ที่มุมขวาบน</li>
+          </ol>
+        </div>
+      </div>
+
+      <button data-click="closeInstallGuide" class="mt-5 w-full py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold transition">
+        เข้าใจแล้ว
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- STATUS POPUP OVERLAY ("กำลังบันทึกข้อมูล..." -> "บันทึกเสร็จเรียบร้อยแล้ว!") -->
+  <!-- ===================================================================== -->
+  <div id="status-popup" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl border border-purple-100">
+      <div id="status-popup-spinner" class="w-12 h-12 rounded-full border-4 border-purple-200 border-t-purple-700 animate-spin mx-auto mb-3"></div>
+      <div id="status-popup-success-icon" class="hidden w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto mb-3 flex items-center justify-center">
+        <i data-lucide="check" class="w-7 h-7 stroke-[2.5]"></i>
+      </div>
+      <div id="status-popup-error-icon" class="hidden w-12 h-12 rounded-full bg-rose-100 text-rose-600 mx-auto mb-3 flex items-center justify-center">
+        <i data-lucide="alert-circle" class="w-7 h-7 stroke-[2.5]"></i>
+      </div>
+      <h4 id="status-popup-title" class="text-base font-bold text-purple-950">กำลังบันทึกข้อมูล...</h4>
+      <p id="status-popup-desc" class="text-xs text-slate-500 mt-1">กรุณารอสักครู่ ระบบกำลังอัปโหลดข้อมูล</p>
+      <button id="status-popup-close-btn" data-click="closeStatusPopup" class="hidden mt-4 w-full py-2 rounded-xl bg-purple-700 text-white text-xs font-semibold">ตกลง</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (Central Event Delegation + SafeStore + GAS) -->
+  <!-- ===================================================================== -->
+  <script>
+    (function() {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+       * 1. SAFE STORE (กฎเหล็กข้อ 4: สำรองใน Memory เผื่อ Iframe บล็อก localStorage)
+       * ------------------------------------------------------------------- */
+      const MemoryStore = {};
+      const SafeStore = {
+        get: function(key) {
+          try {
+            const val = window.localStorage.getItem(key);
+            return val !== null ? val : (MemoryStore[key] || null);
+          } catch (e) {
+            return MemoryStore[key] || null;
+          }
+        },
+        set: function(key, val) {
+          MemoryStore[key] = String(val);
+          try {
+            window.localStorage.setItem(key, String(val));
+          } catch (e) {
+            // Fallback silently to MemoryStore
+          }
+        },
+        remove: function(key) {
+          delete MemoryStore[key];
+          try {
+            window.localStorage.removeItem(key);
+          } catch (e) {}
+        }
+      };
+
+      /* -------------------------------------------------------------------
+       * 2. APPLICATION STATE
+       * ------------------------------------------------------------------- */
+      const State = {
+        currentUser: null, // null = Guest, object = Teacher/Admin
+        users: [],
+        students: [
+          { id: "10001", name: "เด็กหญิงกัลยาณี ใจดี", classRoom: "ม.1/1" },
+          { id: "10002", name: "เด็กหญิงพรหมพร รักเรียน", classRoom: "ม.2/1" },
+          { id: "10003", name: "นางสาวธัญญารัตน์ ศรีสุข", classRoom: "ม.4/1" },
+          { id: "10004", name: "เด็กหญิงปวีณา งามสง่า", classRoom: "ม.3/2" },
+          { id: "10005", name: "นางสาววิมลสิริ มั่นคง", classRoom: "ม.5/1" }
+        ],
+        items: [],
+        slides: [
+          {
+            id: "SLD-001",
+            title: "ยินดีต้อนรับสู่ระบบบันทึกความซื่อสัตย์และของหายได้คืน",
+            description: "โรงเรียนธรรมจารินีวิทยา ส่งเสริมคุณธรรม จริยธรรม และความซื่อสัตย์สุจริตในสถานศึกษา",
+            image: ""
+          }
+        ],
+        config: { SCHOOL_LOGO: "" },
+        currentSlideIdx: 0,
+        boardFilterStatus: "ALL",
+        boardSearchQuery: "",
+        tempImages: {
+          record: "",
+          register: "",
+          claim: "",
+          slide: "",
+          profile: "",
+          logo: ""
+        },
+        charts: {
+          locations: null,
+          status: null
+        },
+        isSubmitting: false
+      };
+
+      /* -------------------------------------------------------------------
+       * 3. HELPER FUNCTIONS (Icons, Image Compression, Popups, Backend Bridge)
+       * ------------------------------------------------------------------- */
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          window.lucide.createIcons();
+        }
+      }
+
+      function escapeHtml(str) {
+        if (!str) return "";
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      /**
+       * ย่อขนาดรูปภาพด้วย Canvas อัตโนมัติก่อนอัปโหลด (ไม่จำกัดขนาดไฟล์ต้นฉบับ)
+       */
+      function compressImageFile(file, maxWidth, quality) {
+        return new Promise(function(resolve, reject) {
+          if (!file) {
+            resolve("");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function(ev) {
+            const img = new Image();
+            img.onload = function() {
+              const canvas = document.createElement("canvas");
+              let w = img.width;
+              let h = img.height;
+              if (w > maxWidth) {
+                h = Math.round((h * maxWidth) / w);
+                w = maxWidth;
+              }
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL("image/jpeg", quality || 0.78));
+            };
+            img.onerror = function() {
+              reject(new Error("ไม่สามารถประมวลผลรูปภาพได้"));
+            };
+            img.src = ev.target.result;
+          };
+          reader.onerror = function() {
+            reject(new Error("ไม่สามารถอ่านไฟล์รูปภาพได้"));
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      /**
+       * Popup แสดงสถานะการบันทึก ("กำลังบันทึกข้อมูล..." -> "บันทึกเสร็จเรียบร้อยแล้ว!")
+       */
+      function showStatusPopup(mode, title, desc) {
+        const popup = document.getElementById("status-popup");
+        const spinner = document.getElementById("status-popup-spinner");
+        const okIcon = document.getElementById("status-popup-success-icon");
+        const errIcon = document.getElementById("status-popup-error-icon");
+        const titleEl = document.getElementById("status-popup-title");
+        const descEl = document.getElementById("status-popup-desc");
+        const closeBtn = document.getElementById("status-popup-close-btn");
+
+        popup.classList.remove("hidden");
+        spinner.classList.add("hidden");
+        okIcon.classList.add("hidden");
+        errIcon.classList.add("hidden");
+        closeBtn.classList.add("hidden");
+
+        titleEl.textContent = title || "";
+        descEl.textContent = desc || "";
+
+        if (mode === "loading") {
+          spinner.classList.remove("hidden");
+        } else if (mode === "success") {
+          okIcon.classList.remove("hidden");
+          refreshIcons();
+          setTimeout(function() {
+            popup.classList.add("hidden");
+          }, 1300);
+        } else if (mode === "error") {
+          errIcon.classList.remove("hidden");
+          closeBtn.classList.remove("hidden");
+          refreshIcons();
+        }
+      }
+
+      /**
+       * สื่อสารกับหลังบ้าน (รองรับทั้ง google.script.run และ Web App URL Fetch)
+       */
+      function callBackend(action, payload) {
+        return new Promise(function(resolve, reject) {
+          // 1. กรณีรันใน Google Apps Script Iframe โดยตรง
+          if (typeof google !== "undefined" && google.script && google.script.run) {
+            if (action === "getInitialData") {
+              google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getInitialDataForClient();
+            } else {
+              google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .processClientAction(action, payload);
+            }
+            return;
+          }
+
+          // 2. กรณีเชื่อมต่อผ่าน Web App URL ภายนอก
+          const webAppUrl = SafeStore.get("TJW_WEBAPP_URL");
+          if (webAppUrl) {
+            if (action === "getInitialData") {
+              fetch(webAppUrl + "?api=true&action=getInitialData")
+                .then(function(r) { return r.json(); })
+                .then(resolve)
+                .catch(reject);
+            } else {
+              fetch(webAppUrl, {
+                method: "POST",
+                body: JSON.stringify({ action: action, data: payload })
+              })
+                .then(function(r) { return r.json(); })
+                .then(resolve)
+                .catch(reject);
+            }
+            return;
+          }
+
+          // 3. โหมดพรีวิวออฟไลน์ (Fallback จำลองการทำงานกรณีเปิดไฟล์ HTML เดี่ยวๆ)
+          resolve(simulateOfflineBackend(action, payload));
+        });
+      }
+
+      function simulateOfflineBackend(action, payload) {
+        if (action === "getInitialData") {
+          return {
+            success: true,
+            users: State.users,
+            students: State.students,
+            items: State.items,
+            slides: State.slides,
+            config: State.config
+          };
+        }
+        if (action === "login") {
+          if (payload.username === "admin" && payload.password === "1234") {
+            return {
+              success: true,
+              user: { id: "USR-001", username: "admin", fullName: "ผู้ดูแลระบบ (แอดมิน)", position: "ผู้ดูแลระบบโครงงาน", role: "admin", approved: "true", avatar: "" }
+            };
+          }
+          return { success: false, message: "ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง (ทดสอบ: admin / 1234)" };
+        }
+        return { success: true, message: "บันทึกในโหมดทดสอบเรียบร้อยแล้ว" };
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. UI RENDERING & ROLE UPDATES
+       * ------------------------------------------------------------------- */
+      function syncAllLogos() {
+        const logoUrl = State.config.SCHOOL_LOGO || "";
+        const pairs = [
+          ["landing-logo-img", "landing-logo-fallback"],
+          ["nav-logo-img", "nav-logo-fallback"],
+          ["drawer-logo-img", "drawer-logo-fallback"],
+          ["logo-modal-preview", "logo-modal-fallback"],
+          ["install-guide-logo", "install-guide-fallback"]
+        ];
+        pairs.forEach(function(pair) {
+          const img = document.getElementById(pair[0]);
+          const fb = document.getElementById(pair[1]);
+          if (img && fb) {
+            if (logoUrl) {
+              img.src = logoUrl;
+              img.classList.remove("hidden");
+              fb.classList.add("hidden");
+            } else {
+              img.classList.add("hidden");
+              fb.classList.remove("hidden");
+            }
+          }
+        });
+
+        // อัปเดตไอคอนบนหน้าจอมือถือ (Apple Touch Icon & Favicon) อัตโนมัติ
+        updateMobileAppIcon(logoUrl);
+      }
+
+      /**
+       * สร้างไอคอนแอปบนหน้าจอมือถือจากรูปโลโก้โรงเรียน (หรือสร้างโลโก้ตัวอักษร ธ.ว. อัตโนมัติถ้ายังไม่อัปโหลด)
+       */
+      function updateMobileAppIcon(logoUrl) {
+        const touchIcon = document.getElementById("app-touch-icon");
+        const favIcon = document.getElementById("app-favicon");
+        if (!touchIcon || !favIcon) return;
+
+        if (logoUrl) {
+          touchIcon.href = logoUrl;
+          favIcon.href = logoUrl;
+          return;
+        }
+
+        // สร้างไอคอนสำรองสีม่วง-ขาว ขนาด 192x192 ด้วย Canvas
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 192;
+          canvas.height = 192;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#6D28D9";
+          ctx.fillRect(0, 0, 192, 192);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "bold 64px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("ธ.ว.", 96, 98);
+          const dataUrl = canvas.toDataURL("image/png");
+          touchIcon.href = dataUrl;
+          favIcon.href = dataUrl;
+        } catch (e) {}
+      }
+
+      function updateRoleUI() {
+        const user = State.currentUser;
+        const isLoggedIn = !!user;
+        const isAdmin = isLoggedIn && user.role === "admin";
+        const isStaff = isLoggedIn && (user.role === "admin" || user.role === "teacher");
+
+        // Landing logo edit button (Admin only)
+        const btnEditLogo = document.getElementById("btn-edit-logo-landing");
+        if (btnEditLogo) btnEditLogo.classList.toggle("hidden", !isAdmin);
+
+        // Drawer & Menu permissions
+        document.getElementById("menu-record").classList.toggle("hidden", !isStaff);
+        document.getElementById("menu-profile").classList.toggle("hidden", !isLoggedIn);
+        document.getElementById("menu-admin").classList.toggle("hidden", !isAdmin);
+        document.getElementById("btn-logout").classList.toggle("hidden", !isLoggedIn);
+
+        // Slide add button (Teachers & Admins)
+        document.getElementById("btn-open-add-slide").classList.toggle("hidden", !isStaff);
+
+        // Dashboard Admin Charts & Print button
+        document.getElementById("admin-charts-section").classList.toggle("hidden", !isAdmin);
+        document.getElementById("btn-print-report").classList.toggle("hidden", !isAdmin);
+
+        // Top Navbar & Drawer Profile Info
+        const navName = document.getElementById("nav-user-name");
+        const navRole = document.getElementById("nav-user-role");
+        const navAvatar = document.getElementById("nav-user-avatar");
+        const navInitial = document.getElementById("nav-user-initial");
+        const drawerStatus = document.getElementById("drawer-user-status");
+
+        if (isLoggedIn) {
+          navName.textContent = user.fullName;
+          navRole.textContent = isAdmin ? "ผู้ดูแลระบบ (Admin)" : user.position || "คุณครู";
+          drawerStatus.textContent = user.fullName;
+          document.getElementById("record-teacher-display").textContent = user.fullName + " (" + (user.position || "คุณครู") + ")";
+
+          if (user.avatar) {
+            navAvatar.src = user.avatar;
+            navAvatar.classList.remove("hidden");
+            navInitial.classList.add("hidden");
+          } else {
+            navAvatar.classList.add("hidden");
+            navInitial.classList.remove("hidden");
+            navInitial.textContent = user.fullName.charAt(0);
+          }
+        } else {
+          navName.textContent = "เข้าสู่ระบบ / ทั่วไป";
+          navRole.textContent = "ผู้ใช้งานทั่วไป";
+          drawerStatus.textContent = "โหมดผู้ใช้งานทั่วไป";
+          navAvatar.classList.add("hidden");
+          navInitial.classList.remove("hidden");
+          navInitial.textContent = "ท";
+        }
+      }
+
+      function renderCarousel() {
+        const container = document.getElementById("carousel-content");
+        const dotsWrap = document.getElementById("carousel-dots");
+        const slides = State.slides.length > 0 ? State.slides : [{
+          id: "DEFAULT",
+          title: "ระบบบันทึกความซื่อสัตย์และของหายได้คืน",
+          description: "โรงเรียนธรรมจารินีวิทยา ส่งเสริมคุณธรรมนำความรู้",
+          image: ""
+        }];
+
+        if (State.currentSlideIdx >= slides.length) State.currentSlideIdx = 0;
+        if (State.currentSlideIdx < 0) State.currentSlideIdx = slides.length - 1;
+
+        const slide = slides[State.currentSlideIdx];
+        if (slide.image) {
+          container.innerHTML =
+            '<div class="grid grid-cols-1 md:grid-cols-12 items-center">' +
+              '<div class="md:col-span-6 h-48 sm:h-64 bg-black/20">' +
+                '<img src="' + escapeHtml(slide.image) + '" alt="' + escapeHtml(slide.title) + '" class="w-full h-full object-cover">' +
+              '</div>' +
+              '<div class="md:col-span-6 p-6 sm:p-8">' +
+                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-purple-950 text-[10px] font-bold mb-2">ประชาสัมพันธ์</span>' +
+                '<h3 class="text-lg sm:text-xl font-bold leading-snug">' + escapeHtml(slide.title) + '</h3>' +
+                '<p class="text-xs sm:text-sm text-purple-100 mt-2 leading-relaxed">' + escapeHtml(slide.description) + '</p>' +
+              '</div>' +
+            '</div>';
+        } else {
+          container.innerHTML =
+            '<div class="p-8 sm:p-10 text-center max-w-2xl mx-auto">' +
+              '<span class="inline-block px-3 py-0.5 rounded-full bg-amber-400 text-purple-950 text-[10px] font-bold mb-2.5">ข่าวสารโครงงานคุณธรรม</span>' +
+              '<h3 class="text-xl sm:text-2xl font-bold leading-snug">' + escapeHtml(slide.title) + '</h3>' +
+              '<p class="text-xs sm:text-sm text-purple-100 mt-2.5 leading-relaxed">' + escapeHtml(slide.description) + '</p>' +
+            '</div>';
+        }
+
+        dotsWrap.innerHTML = slides.map(function(_, idx) {
+          const active = idx === State.currentSlideIdx ? "w-5 bg-amber-300" : "w-2 bg-white/40";
+          return '<button data-click="goToSlide" data-index="' + idx + '" class="h-2 rounded-full transition-all ' + active + '"></button>';
+        }).join("");
+      }
+
+      function createItemCardHtml(item, showClaimButton) {
+        const isReturned = item.status === "ส่งคืนเจ้าของแล้ว";
+        const badgeClass = isReturned
+          ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+          : "bg-amber-100 text-amber-800 border-amber-200";
+        const badgeIcon = isReturned ? "check-circle-2" : "clock";
+
+        const imgHtml = item.image
+          ? '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.title) + '" class="w-full h-44 object-cover">'
+          : '<div class="w-full h-44 bg-gradient-to-br from-purple-50 to-indigo-50 flex flex-col items-center justify-center text-purple-300">' +
+              '<i data-lucide="package" class="w-12 h-12 stroke-[1.5]"></i>' +
+              '<span class="text-[11px] mt-1">ไม่มีรูปภาพประกอบ</span>' +
+            '</div>';
+
+        const isStaff = State.currentUser && (State.currentUser.role === "admin" || State.currentUser.role === "teacher");
+        let actionFooter = "";
+
+        if (isReturned) {
+          actionFooter =
+            '<div class="mt-3 pt-3 border-t border-emerald-100 bg-emerald-50/60 -mx-4 -mb-4 px-4 py-2.5 text-xs text-emerald-900">' +
+              '<div class="font-semibold flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-600"></i> รับคืนโดย: ' + escapeHtml(item.claimedBy || "-") + '</div>' +
+              '<div class="text-[11px] text-emerald-700 mt-0.5">วันที่รับคืน: ' + escapeHtml(item.claimDate || "-") + '</div>' +
+            '</div>';
+        } else if (showClaimButton && isStaff) {
+          actionFooter =
+            '<div class="mt-3 pt-3 border-t border-purple-100">' +
+              '<button data-click="openClaimModal" data-id="' + escapeHtml(item.id) + '" class="w-full py-2 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">' +
+                '<i data-lucide="hand-heart" class="w-4 h-4"></i>' +
+                '<span>บันทึกเจ้าของมารับคืน</span>' +
+              '</button>' +
+            '</div>';
+        }
+
+        return (
+          '<div class="bg-white rounded-2xl border border-purple-100 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">' +
+            '<div>' +
+              '<div class="relative">' +
+                imgHtml +
+                '<span class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ' + badgeClass + '">' +
+                  '<i data-lucide="' + badgeIcon + '" class="w-3 h-3"></i>' +
+                  escapeHtml(item.status) +
+                '</span>' +
+                '<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg bg-black/60 text-white text-[10px] backdrop-blur-xs">' +
+                  escapeHtml(item.category || "ทั่วไป") +
+                '</span>' +
+              '</div>' +
+              '<div class="p-4">' +
+                '<h4 class="font-bold text-purple-950 text-sm sm:text-base line-clamp-1">' + escapeHtml(item.title) + '</h4>' +
+                '<p class="text-xs text-slate-500 mt-1 line-clamp-2">' + escapeHtml(item.description || "ไม่มีรายละเอียดเพิ่มเติม") + '</p>' +
+                '<div class="mt-3 space-y-1.5 text-xs text-slate-600">' +
+                  '<div class="flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-purple-600 shrink-0"></i><span>พบที่: <b>' + escapeHtml(item.location) + '</b></span></div>' +
+                  '<div class="flex items-center gap-1.5"><i data-lucide="award" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i><span>คนดีผู้เก็บได้: <b>' + escapeHtml(item.studentName) + '</b> (' + escapeHtml(item.studentClass) + ')</span></div>' +
+                  '<div class="flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i><span>ครูผู้รับแจ้ง: ' + escapeHtml(item.teacherName) + '</span></div>' +
+                  '<div class="flex items-center gap-1.5 text-[11px] text-slate-400"><i data-lucide="calendar" class="w-3.5 h-3.5 shrink-0"></i><span>' + escapeHtml(item.date) + '</span></div>' +
+                '</div>' +
+                actionFooter +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderHomeLatest() {
+        const container = document.getElementById("home-latest-items");
+        const latest = State.items.slice(0, 3);
+        if (latest.length === 0) {
+          container.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400">ยังไม่มีรายการบันทึกของหายในระบบ</div>';
+          return;
+        }
+        container.innerHTML = latest.map(function(it) {
+          return createItemCardHtml(it, false);
+        }).join("");
+        refreshIcons();
+      }
+
+      function renderBoard() {
+        const grid = document.getElementById("board-items-grid");
+        const q = State.boardSearchQuery.toLowerCase().trim();
+        const filtered = State.items.filter(function(item) {
+          const matchStatus = State.boardFilterStatus === "ALL" || item.status === State.boardFilterStatus;
+          const matchQuery = !q ||
+            (item.title && item.title.toLowerCase().includes(q)) ||
+            (item.location && item.location.toLowerCase().includes(q)) ||
+            (item.studentName && item.studentName.toLowerCase().includes(q)) ||
+            (item.category && item.category.toLowerCase().includes(q));
+          return matchStatus && matchQuery;
+        });
+
+        if (filtered.length === 0) {
+          grid.innerHTML =
+            '<div class="col-span-full bg-white rounded-3xl p-10 text-center border border-purple-100">' +
+              '<i data-lucide="search-x" class="w-10 h-10 text-purple-300 mx-auto mb-2"></i>' +
+              '<p class="text-sm font-semibold text-slate-600">ไม่พบรายการสิ่งของที่ค้นหา</p>' +
+            '</div>';
+          refreshIcons();
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function(it) {
+          return createItemCardHtml(it, true);
+        }).join("");
+        refreshIcons();
+      }
+
+      function renderNotifications() {
+        const list = document.getElementById("notif-list");
+        const badge = document.getElementById("notif-badge");
+        const recent = State.items.slice(0, 8);
+
+        if (recent.length === 0) {
+          badge.classList.add("hidden");
+          list.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">ยังไม่มีการแจ้งเตือนใหม่</div>';
+          return;
+        }
+
+        badge.classList.remove("hidden");
+        list.innerHTML = recent.map(function(it) {
+          const isReturned = it.status === "ส่งคืนเจ้าของแล้ว";
+          const iconBg = isReturned ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700";
+          const iconName = isReturned ? "check-circle" : "sparkles";
+          const msg = isReturned
+            ? 'ส่งคืน <b>' + escapeHtml(it.title) + '</b> ให้แก่ ' + escapeHtml(it.claimedBy) + ' เรียบร้อยแล้ว'
+            : '<b>' + escapeHtml(it.studentName) + '</b> (' + escapeHtml(it.studentClass) + ') เก็บ <b>' + escapeHtml(it.title) + '</b> ได้ที่ ' + escapeHtml(it.location);
+
+          return (
+            '<div data-click="navigate" data-page="board" class="p-3.5 hover:bg-purple-50/60 cursor-pointer flex items-start gap-3 transition">' +
+              '<div class="w-8 h-8 rounded-full ' + iconBg + ' flex items-center justify-center shrink-0 mt-0.5">' +
+                '<i data-lucide="' + iconName + '" class="w-4 h-4"></i>' +
+              '</div>' +
+              '<div class="flex-1 text-xs text-slate-700 leading-relaxed">' +
+                '<div>' + msg + '</div>' +
+                '<div class="text-[10px] text-slate-400 mt-1">' + escapeHtml(it.date) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+        refreshIcons();
+      }
+
+      function computeStats() {
+        const total = State.items.length;
+        const returned = State.items.filter(function(i) { return i.status === "ส่งคืนเจ้าของแล้ว"; }).length;
+        const waiting = total - returned;
+        const rate = total > 0 ? Math.round((returned / total) * 100) : 0;
+        return { total: total, returned: returned, waiting: waiting, rate: rate };
+      }
+
+      function renderStatsAndDashboard() {
+        const s = computeStats();
+
+        // Dashboard cards
+        document.getElementById("stat-total").textContent = s.total;
+        document.getElementById("stat-returned").textContent = s.returned;
+        document.getElementById("stat-waiting").textContent = s.waiting;
+        document.getElementById("stat-rate").textContent = s.rate + "%";
+
+        // Bottom sheet
+        document.getElementById("bs-total").textContent = s.total;
+        document.getElementById("bs-returned").textContent = s.returned;
+        document.getElementById("bs-waiting").textContent = s.waiting;
+        document.getElementById("bs-rate").textContent = s.rate + "%";
+        document.getElementById("bs-progress-label").textContent = s.rate + "%";
+        document.getElementById("bs-progress-bar").style.width = s.rate + "%";
+
+        // Hall of Fame Ranking
+        const map = {};
+        State.items.forEach(function(it) {
+          const key = (it.studentId || it.studentName || "ไม่ระบุ").trim();
+          if (!map[key]) {
+            map[key] = {
+              studentId: it.studentId || "-",
+              studentName: it.studentName || "ไม่ระบุชื่อ",
+              studentClass: it.studentClass || "-",
+              count: 0
+            };
+          }
+          map[key].count += 1;
+        });
+
+        const ranking = Object.values(map).sort(function(a, b) { return b.count - a.count; });
+
+        // Render Top 3 Podium
+        const podiumEl = document.getElementById("hall-podium");
+        if (ranking.length === 0) {
+          podiumEl.innerHTML = '<div class="text-xs text-slate-400 py-10">ยังไม่มีข้อมูลการจัดอันดับ</div>';
+        } else {
+          const top1 = ranking[0] || null;
+          const top2 = ranking[1] || null;
+          const top3 = ranking[2] || null;
+
+          function podiumCol(person, rank, heightClass, bgClass, medalColor) {
+            if (!person) return '<div class="w-1/3"></div>';
+            return (
+              '<div class="w-1/3 flex flex-col items-center text-center">' +
+                '<div class="w-10 h-10 rounded-full ' + medalColor + ' text-white font-bold text-sm flex items-center justify-center shadow mb-1.5">' + rank + '</div>' +
+                '<div class="text-xs font-bold text-purple-950 line-clamp-1 px-1">' + escapeHtml(person.studentName) + '</div>' +
+                '<div class="text-[10px] text-slate-500 mb-1.5">' + escapeHtml(person.studentClass) + '</div>' +
+                '<div class="w-full ' + heightClass + ' ' + bgClass + ' rounded-t-2xl flex flex-col items-center justify-center text-white font-bold shadow-inner">' +
+                  '<span class="text-base">' + person.count + '</span>' +
+                  '<span class="text-[10px] font-normal">ครั้ง</span>' +
+                '</div>' +
+              '</div>'
+            );
+          }
+
+          podiumEl.innerHTML =
+            podiumCol(top2, 2, "h-24", "bg-gradient-to-t from-slate-500 to-slate-400", "bg-slate-400") +
+            podiumCol(top1, 1, "h-32", "bg-gradient-to-t from-amber-500 to-yellow-400", "bg-amber-500") +
+            podiumCol(top3, 3, "h-20", "bg-gradient-to-t from-orange-700 to-amber-700", "bg-orange-700");
+        }
+
+        // Render Leaderboard Table
+        const tbody = document.getElementById("leaderboard-tbody");
+        if (ranking.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">ยังไม่มีข้อมูลนักเรียนทำความดี</td></tr>';
+        } else {
+          tbody.innerHTML = ranking.map(function(r, i) {
+            return (
+              '<tr class="hover:bg-purple-50/50">' +
+                '<td class="py-2.5 px-3 font-bold text-purple-800">' + (i + 1) + '</td>' +
+                '<td class="py-2.5 px-3 text-slate-500">' + escapeHtml(r.studentId) + '</td>' +
+                '<td class="py-2.5 px-3 font-semibold text-slate-800">' + escapeHtml(r.studentName) + '</td>' +
+                '<td class="py-2.5 px-3 text-slate-600">' + escapeHtml(r.studentClass) + '</td>' +
+                '<td class="py-2.5 px-3 text-right font-bold text-purple-700">' + r.count + ' ครั้ง</td>' +
+              '</tr>'
+            );
+          }).join("");
+        }
+
+        // Render Admin Charts if Chart.js is loaded and user is admin
+        if (State.currentUser && State.currentUser.role === "admin" && typeof window.Chart !== "undefined") {
+          renderAdminCharts(s);
+        }
+      }
+
+      function renderAdminCharts(stats) {
+        // Location Bar Chart
+        const locCounts = {};
+        State.items.forEach(function(it) {
+          const loc = it.location || "ไม่ระบุ";
+          locCounts[loc] = (locCounts[loc] || 0) + 1;
+        });
+        const locLabels = Object.keys(locCounts);
+        const locValues = Object.values(locCounts);
+
+        const ctxLoc = document.getElementById("chart-locations");
+        if (ctxLoc) {
+          if (State.charts.locations) State.charts.locations.destroy();
+          State.charts.locations = new window.Chart(ctxLoc, {
+            type: "bar",
+            data: {
+              labels: locLabels.length ? locLabels : ["ไม่มีข้อมูล"],
+              datasets: [{
+                label: "จำนวนสิ่งของที่พบ (ชิ้น)",
+                data: locValues.length ? locValues : [0],
+                backgroundColor: "#7C3AED",
+                borderRadius: 8
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+          });
+        }
+
+        // Status Doughnut Chart
+        const ctxStatus = document.getElementById("chart-status");
+        if (ctxStatus) {
+          if (State.charts.status) State.charts.status.destroy();
+          State.charts.status = new window.Chart(ctxStatus, {
+            type: "doughnut",
+            data: {
+              labels: ["ส่งคืนเจ้าของแล้ว", "รอเจ้าของมารับ"],
+              datasets: [{
+                data: [stats.returned, stats.waiting],
+                backgroundColor: ["#10B981", "#F59E0B"],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "bottom" } }
+            }
+          });
+        }
+      }
+
+      function renderAdminPanel() {
+        // 1. Teachers Approval List
+        const usersList = document.getElementById("admin-users-list");
+        const teachers = State.users.filter(function(u) { return u.role !== "admin"; });
+        if (teachers.length === 0) {
+          usersList.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">ยังไม่มีบัญชีคุณครูลงทะเบียนเข้ามา</div>';
+        } else {
+          usersList.innerHTML = teachers.map(function(u) {
+            const isApproved = String(u.approved).toLowerCase() === "true";
+            return (
+              '<div class="p-3 rounded-2xl border border-purple-100 bg-purple-50/30 flex items-center justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-bold text-purple-950 truncate">' + escapeHtml(u.fullName) + '</div>' +
+                  '<div class="text-[11px] text-slate-500">' + escapeHtml(u.position) + ' • @' + escapeHtml(u.username) + '</div>' +
+                '</div>' +
+                '<button data-click="toggleApproveTeacher" data-id="' + escapeHtml(u.id) + '" data-approved="' + (!isApproved) + '" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold shrink-0 transition ' +
+                  (isApproved ? "bg-rose-100 text-rose-700 hover:bg-rose-200" : "bg-emerald-600 text-white hover:bg-emerald-700") + '">' +
+                  (isApproved ? "ระงับสิทธิ์" : "อนุมัติสิทธิ์") +
+                '</button>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        // 2. Students List
+        document.getElementById("admin-student-count").textContent = State.students.length;
+        const stList = document.getElementById("admin-students-list");
+        stList.innerHTML = State.students.map(function(st) {
+          return (
+            '<div class="px-3 py-2 flex items-center justify-between">' +
+              '<span><b>' + escapeHtml(st.id) + '</b> - ' + escapeHtml(st.name) + '</span>' +
+              '<span class="text-purple-700 font-medium">' + escapeHtml(st.classRoom) + '</span>' +
+            '</div>'
+          );
+        }).join("");
+
+        // 3. Slides List
+        const slList = document.getElementById("admin-slides-list");
+        slList.innerHTML = State.slides.map(function(sl) {
+          return (
+            '<div class="p-2.5 rounded-xl border border-purple-100 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-bold text-purple-950 truncate">' + escapeHtml(sl.title) + '</div>' +
+                '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(sl.description) + '</div>' +
+              '</div>' +
+              '<button data-click="deleteSlide" data-id="' + escapeHtml(sl.id) + '" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 shrink-0" title="ลบสไลด์">' +
+                '<i data-lucide="trash-2" class="w-4 h-4"></i>' +
+              '</button>' +
+            '</div>'
+          );
+        }).join("");
+
+        // 4. Web App URL
+        document.getElementById("adm-webapp-url").value = SafeStore.get("TJW_WEBAPP_URL") || "";
+        refreshIcons();
+      }
+
+      function refreshAllViews() {
+        syncAllLogos();
+        updateRoleUI();
+        renderCarousel();
+        renderHomeLatest();
+        renderBoard();
+        renderNotifications();
+        renderStatsAndDashboard();
+        if (State.currentUser && State.currentUser.role === "admin") {
+          renderAdminPanel();
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. NAVIGATION & DRAWER CONTROLS
+       * ------------------------------------------------------------------- */
+      function showAppShell(defaultPage) {
+        document.getElementById("view-landing").classList.add("hidden");
+        document.getElementById("app-shell").classList.remove("hidden");
+        navigateToPage(defaultPage || "home");
+      }
+
+      function navigateToPage(pageName) {
+        const isStaff = State.currentUser && (State.currentUser.role === "admin" || State.currentUser.role === "teacher");
+        const isAdmin = State.currentUser && State.currentUser.role === "admin";
+
+        if (pageName === "record" && !isStaff) {
+          openAuthModal("login");
+          return;
+        }
+        if (pageName === "admin" && !isAdmin) {
+          return;
+        }
+        if (pageName === "profile" && !State.currentUser) {
+          openAuthModal("login");
+          return;
+        }
+
+        document.querySelectorAll(".page-section").forEach(function(sec) {
+          sec.classList.add("hidden");
+        });
+        const target = document.getElementById("page-" + pageName);
+        if (target) target.classList.remove("hidden");
+
+        // Highlight active drawer item
+        document.querySelectorAll(".drawer-item").forEach(function(btn) {
+          const active = btn.getAttribute("data-page") === pageName;
+          btn.classList.toggle("bg-purple-100", active);
+          btn.classList.toggle("text-purple-900", active);
+          btn.classList.toggle("font-bold", active);
+        });
+
+        if (pageName === "profile" && State.currentUser) {
+          document.getElementById("prof-username").value = State.currentUser.username;
+          document.getElementById("prof-fullname").value = State.currentUser.fullName;
+          document.getElementById("prof-position").value = State.currentUser.position || "";
+          const prev = document.getElementById("profile-avatar-preview");
+          const fb = document.getElementById("profile-avatar-fallback");
+          if (State.currentUser.avatar) {
+            prev.src = State.currentUser.avatar;
+            prev.classList.remove("hidden");
+            fb.classList.add("hidden");
+          } else {
+            prev.classList.add("hidden");
+            fb.classList.remove("hidden");
+          }
+        }
+
+        if (pageName === "dashboard") {
+          renderStatsAndDashboard();
+        }
+        if (pageName === "admin") {
+          renderAdminPanel();
+        }
+
+        closeDrawer();
+        closeNotifications();
+        refreshIcons();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function toggleDrawer() {
+        const drawer = document.getElementById("left-drawer");
+        const backdrop = document.getElementById("drawer-backdrop");
+        const isClosed = drawer.classList.contains("drawer-closed");
+        if (isClosed) {
+          drawer.classList.remove("drawer-closed");
+          drawer.classList.add("drawer-open");
+          backdrop.classList.remove("hidden");
+        } else {
+          closeDrawer();
+        }
+      }
+
+      function closeDrawer() {
+        const drawer = document.getElementById("left-drawer");
+        const backdrop = document.getElementById("drawer-backdrop");
+        drawer.classList.remove("drawer-open");
+        drawer.classList.add("drawer-closed");
+        backdrop.classList.add("hidden");
+      }
+
+      function openBottomSheet() {
+        closeDrawer();
+        renderStatsAndDashboard();
+        document.getElementById("bottom-sheet-backdrop").classList.remove("hidden");
+        const bs = document.getElementById("bottom-sheet");
+        bs.classList.remove("bottom-sheet-closed");
+        bs.classList.add("bottom-sheet-open");
+      }
+
+      function closeBottomSheet() {
+        document.getElementById("bottom-sheet-backdrop").classList.add("hidden");
+        const bs = document.getElementById("bottom-sheet");
+        bs.classList.remove("bottom-sheet-open");
+        bs.classList.add("bottom-sheet-closed");
+      }
+
+      function openAuthModal(tab) {
+        document.getElementById("modal-auth").classList.remove("hidden");
+        switchAuthTab(tab || "login");
+      }
+
+      function closeAuthModal() {
+        document.getElementById("modal-auth").classList.add("hidden");
+      }
+
+      function switchAuthTab(tab) {
+        const isLogin = tab === "login";
+        document.getElementById("form-login").classList.toggle("hidden", !isLogin);
+        document.getElementById("form-register").classList.toggle("hidden", isLogin);
+
+        const btnLogin = document.getElementById("tab-btn-login");
+        const btnReg = document.getElementById("tab-btn-register");
+        if (isLogin) {
+          btnLogin.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-purple-700 text-white transition";
+          btnReg.className = "flex-1 py-2 rounded-xl text-xs font-bold text-purple-800 transition";
+        } else {
+          btnReg.className = "flex-1 py-2 rounded-xl text-xs font-bold bg-purple-700 text-white transition";
+          btnLogin.className = "flex-1 py-2 rounded-xl text-xs font-bold text-purple-800 transition";
+        }
+      }
+
+      function toggleNotifications() {
+        document.getElementById("notif-popover").classList.toggle("hidden");
+      }
+
+      function closeNotifications() {
+        document.getElementById("notif-popover").classList.add("hidden");
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. CENTRAL EVENT DELEGATION (กฎเหล็กข้อ 3: ห้ามใช้ inline handlers)
+       * ------------------------------------------------------------------- */
+      document.addEventListener("click", function(e) {
+        const target = e.target.closest("[data-click]");
+        if (!target) return;
+
+        const action = target.getAttribute("data-click");
+
+        if (action === "openAuthModal") {
+          openAuthModal(target.getAttribute("data-tab") || "login");
+        } else if (action === "closeAuthModal") {
+          closeAuthModal();
+        } else if (action === "switchAuthTab") {
+          switchAuthTab(target.getAttribute("data-tab"));
+        } else if (action === "enterAsGuest") {
+          showAppShell("home");
+        } else if (action === "backToLanding") {
+          closeDrawer();
+          document.getElementById("app-shell").classList.add("hidden");
+          document.getElementById("view-landing").classList.remove("hidden");
+          updateRoleUI();
+        } else if (action === "logoutUser") {
+          State.currentUser = null;
+          SafeStore.remove("TJW_USER");
+          closeDrawer();
+          document.getElementById("app-shell").classList.add("hidden");
+          document.getElementById("view-landing").classList.remove("hidden");
+          updateRoleUI();
+        } else if (action === "toggleDrawer") {
+          toggleDrawer();
+        } else if (action === "closeDrawer") {
+          closeDrawer();
+        } else if (action === "navigate") {
+          navigateToPage(target.getAttribute("data-page"));
+        } else if (action === "handleShortcutRecord") {
+          if (State.currentUser) {
+            navigateToPage("record");
+          } else {
+            openAuthModal("login");
+          }
+        } else if (action === "handleProfilePillClick") {
+          if (State.currentUser) {
+            navigateToPage("profile");
+          } else {
+            openAuthModal("login");
+          }
+        } else if (action === "toggleNotifications") {
+          toggleNotifications();
+        } else if (action === "closeNotifications") {
+          closeNotifications();
+        } else if (action === "prevSlide") {
+          State.currentSlideIdx -= 1;
+          renderCarousel();
+        } else if (action === "nextSlide") {
+          State.currentSlideIdx += 1;
+          renderCarousel();
+        } else if (action === "goToSlide") {
+          State.currentSlideIdx = parseInt(target.getAttribute("data-index"), 10) || 0;
+          renderCarousel();
+        } else if (action === "setQuickLocation") {
+          document.getElementById("rec-location").value = target.getAttribute("data-loc");
+        } else if (action === "clearRecordImage") {
+          State.tempImages.record = "";
+          document.getElementById("rec-image-preview-wrap").classList.add("hidden");
+        } else if (action === "setBoardTab") {
+          State.boardFilterStatus = target.getAttribute("data-status");
+          document.querySelectorAll(".board-tab-btn").forEach(function(b) {
+            const active = b.getAttribute("data-status") === State.boardFilterStatus;
+            b.className = active
+              ? "board-tab-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-700 text-white transition shrink-0"
+              : "board-tab-btn px-4 py-1.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 hover:bg-purple-100 transition shrink-0";
+          });
+          renderBoard();
+        } else if (action === "openClaimModal") {
+          const id = target.getAttribute("data-id");
+          const item = State.items.find(function(x) { return x.id === id; });
+          if (item) {
+            document.getElementById("claim-item-id").value = item.id;
+            document.getElementById("claim-item-title-display").textContent = "รายการ: " + item.title + " (พบที่ " + item.location + ")";
+            document.getElementById("claim-owner-name").value = "";
+            State.tempImages.claim = "";
+            document.getElementById("claim-image-preview-wrap").classList.add("hidden");
+            document.getElementById("modal-claim").classList.remove("hidden");
+          }
+        } else if (action === "closeClaimModal") {
+          document.getElementById("modal-claim").classList.add("hidden");
+        } else if (action === "openSlideModal") {
+          State.tempImages.slide = "";
+          document.getElementById("slide-title").value = "";
+          document.getElementById("slide-desc").value = "";
+          document.getElementById("slide-image-preview-wrap").classList.add("hidden");
+          document.getElementById("modal-slide").classList.remove("hidden");
+        } else if (action === "closeSlideModal") {
+          document.getElementById("modal-slide").classList.add("hidden");
+        } else if (action === "openLogoModal") {
+          State.tempImages.logo = "";
+          document.getElementById("modal-logo").classList.remove("hidden");
+        } else if (action === "closeLogoModal") {
+          document.getElementById("modal-logo").classList.add("hidden");
+        } else if (action === "openInstallGuide") {
+          syncAllLogos();
+          document.getElementById("modal-install").classList.remove("hidden");
+          refreshIcons();
+        } else if (action === "closeInstallGuide") {
+          document.getElementById("modal-install").classList.add("hidden");
+        } else if (action === "submitSchoolLogo") {
+          handleSaveSchoolLogo();
+        } else if (action === "openBottomSheet") {
+          openBottomSheet();
+        } else if (action === "closeBottomSheet") {
+          closeBottomSheet();
+        } else if (action === "goDashboardFromSheet") {
+          closeBottomSheet();
+          navigateToPage("dashboard");
+        } else if (action === "printA4Report") {
+          document.getElementById("print-date-subtitle").textContent = "พิมพ์รายงานเมื่อวันที่ " + new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
+          window.print();
+        } else if (action === "toggleApproveTeacher") {
+          handleToggleTeacher(target.getAttribute("data-id"), target.getAttribute("data-approved") === "true");
+        } else if (action === "deleteSlide") {
+          handleDeleteSlide(target.getAttribute("data-id"));
+        } else if (action === "saveWebAppUrl") {
+          const urlVal = document.getElementById("adm-webapp-url").value.trim();
+          SafeStore.set("TJW_WEBAPP_URL", urlVal);
+          showStatusPopup("success", "บันทึก URL เรียบร้อยแล้ว!", "กำลังโหลดข้อมูลจากฐานข้อมูล...");
+          loadServerData();
+        } else if (action === "refreshServerData") {
+          showStatusPopup("loading", "กำลังซิงค์ข้อมูล...", "กรุณารอสักครู่");
+          loadServerData().then(function() {
+            showStatusPopup("success", "อัปเดตข้อมูลล่าสุดแล้ว!", "");
+          });
+        } else if (action === "closeStatusPopup") {
+          document.getElementById("status-popup").classList.add("hidden");
+        }
+      });
+
+      /* INPUT EVENT DELEGATION */
+      document.addEventListener("input", function(e) {
+        const target = e.target.closest("[data-input]");
+        if (!target) return;
+        const action = target.getAttribute("data-input");
+
+        if (action === "lookupStudentById") {
+          const code = target.value.trim();
+          const st = State.students.find(function(s) { return String(s.id) === code; });
+          const infoEl = document.getElementById("rec-student-info");
+          const nameEl = document.getElementById("rec-student-name");
+          const classEl = document.getElementById("rec-student-class");
+
+          if (st) {
+            infoEl.value = st.name + " (" + st.classRoom + ")";
+            nameEl.value = st.name;
+            classEl.value = st.classRoom;
+          } else {
+            infoEl.value = code ? "ไม่พบรหัสในฐานข้อมูล (กรอกชื่อ-ชั้นเองได้)" : "";
+            infoEl.readOnly = !code;
+            nameEl.value = code;
+            classEl.value = "-";
+          }
+        } else if (action === "filterBoard") {
+          State.boardSearchQuery = target.value;
+          renderBoard();
+        }
+      });
+
+      /* CHANGE EVENT DELEGATION (Image Files Compression) */
+      document.addEventListener("change", function(e) {
+        const target = e.target.closest("[data-change]");
+        if (!target) return;
+        const action = target.getAttribute("data-change");
+
+        if (action === "handleImageSelect") {
+          const imgTarget = target.getAttribute("data-target");
+          const file = target.files && target.files[0];
+          if (!file) return;
+
+          const maxWidth = imgTarget === "avatar" || imgTarget === "register" || imgTarget === "profile" || imgTarget === "logo" ? 400 : 900;
+          compressImageFile(file, maxWidth, 0.78).then(function(base64) {
+            State.tempImages[imgTarget] = base64;
+
+            if (imgTarget === "record") {
+              document.getElementById("rec-image-preview").src = base64;
+              document.getElementById("rec-image-preview-wrap").classList.remove("hidden");
+            } else if (imgTarget === "register") {
+              document.getElementById("reg-avatar-preview").src = base64;
+              document.getElementById("reg-avatar-preview").classList.remove("hidden");
+              document.getElementById("reg-avatar-fallback").classList.add("hidden");
+            } else if (imgTarget === "claim") {
+              document.getElementById("claim-image-preview").src = base64;
+              document.getElementById("claim-image-preview-wrap").classList.remove("hidden");
+            } else if (imgTarget === "slide") {
+              document.getElementById("slide-image-preview").src = base64;
+              document.getElementById("slide-image-preview-wrap").classList.remove("hidden");
+            } else if (imgTarget === "profile") {
+              document.getElementById("profile-avatar-preview").src = base64;
+              document.getElementById("profile-avatar-preview").classList.remove("hidden");
+              document.getElementById("profile-avatar-fallback").classList.add("hidden");
+            } else if (imgTarget === "logo") {
+              document.getElementById("logo-modal-preview").src = base64;
+              document.getElementById("logo-modal-preview").classList.remove("hidden");
+              document.getElementById("logo-modal-fallback").classList.add("hidden");
+            }
+          });
+        }
+      });
+
+      /* SUBMIT EVENT DELEGATION */
+      document.addEventListener("submit", function(e) {
+        const form = e.target.closest("[data-submit]");
+        if (!form) return;
+        e.preventDefault();
+
+        if (State.isSubmitting) return;
+        const action = form.getAttribute("data-submit");
+
+        if (action === "submitLogin") {
+          handleLogin();
+        } else if (action === "submitRegister") {
+          handleRegister();
+        } else if (action === "submitRecordItem") {
+          handleRecordItem();
+        } else if (action === "submitClaimItem") {
+          handleClaimItem();
+        } else if (action === "submitAddSlide") {
+          handleAddSlide();
+        } else if (action === "submitProfileUpdate") {
+          handleUpdateProfile();
+        } else if (action === "submitAddStudent") {
+          handleAddStudent();
+        }
+      });
+
+      /* -------------------------------------------------------------------
+       * 7. ACTION HANDLERS (Server Calls + Popup Feedback)
+       * ------------------------------------------------------------------- */
+      function handleLogin() {
+        const username = document.getElementById("login-username").value.trim();
+        const password = document.getElementById("login-password").value.trim();
+        if (!username || !password) return;
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังเข้าสู่ระบบ...", "กำลังตรวจสอบสิทธิ์ผู้ใช้งาน");
+
+        callBackend("login", { username: username, password: password })
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              State.currentUser = res.user;
+              SafeStore.set("TJW_USER", JSON.stringify(res.user));
+              closeAuthModal();
+              showStatusPopup("success", "เข้าสู่ระบบสำเร็จ!", "ยินดีต้อนรับ " + res.user.fullName);
+              refreshAllViews();
+              showAppShell("home");
+            } else {
+              showStatusPopup("error", "เข้าสู่ระบบไม่สำเร็จ", (res && res.message) || "กรุณาตรวจสอบข้อมูลอีกครั้ง");
+            }
+          })
+          .catch(function(err) {
+            State.isSubmitting = false;
+            showStatusPopup("error", "เกิดข้อผิดพลาด", err.message || "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้");
+          });
+      }
+
+      function handleRegister() {
+        const payload = {
+          fullName: document.getElementById("reg-fullname").value.trim(),
+          position: document.getElementById("reg-position").value.trim(),
+          username: document.getElementById("reg-username").value.trim(),
+          password: document.getElementById("reg-password").value.trim(),
+          avatar: State.tempImages.register || ""
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังส่งข้อมูลลงทะเบียนครูใหม่");
+
+        callBackend("registerTeacher", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              document.getElementById("form-register").reset();
+              State.tempImages.register = "";
+              switchAuthTab("login");
+              showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "กรุณารอแอดมินอนุมัติสิทธิ์ก่อนเข้าสู่ระบบ");
+              loadServerData();
+            } else {
+              showStatusPopup("error", "ลงทะเบียนไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          })
+          .catch(function(err) {
+            State.isSubmitting = false;
+            showStatusPopup("error", "เกิดข้อผิดพลาด", err.message);
+          });
+      }
+
+      function handleRecordItem() {
+        if (!State.currentUser) return;
+
+        const stId = document.getElementById("rec-student-id").value.trim();
+        const stInfo = document.getElementById("rec-student-info").value.trim();
+        let stName = document.getElementById("rec-student-name").value.trim();
+        let stClass = document.getElementById("rec-student-class").value.trim();
+
+        if (!stName || stName === stId) {
+          stName = stInfo || stId;
+        }
+
+        const payload = {
+          title: document.getElementById("rec-title").value.trim(),
+          category: document.getElementById("rec-category").value,
+          location: document.getElementById("rec-location").value.trim(),
+          description: document.getElementById("rec-description").value.trim(),
+          image: State.tempImages.record || "",
+          studentId: stId,
+          studentName: stName,
+          studentClass: stClass || "-",
+          teacherName: State.currentUser.fullName
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "ระบบกำลังอัปโหลดรูปภาพและบันทึกความซื่อสัตย์");
+
+        callBackend("addItem", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              document.getElementById("form-record-item").reset();
+              document.getElementById("rec-student-info").value = "";
+              State.tempImages.record = "";
+              document.getElementById("rec-image-preview-wrap").classList.add("hidden");
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "ขอบคุณที่ร่วมส่งเสริมความซื่อสัตย์");
+                navigateToPage("board");
+              });
+            } else {
+              showStatusPopup("error", "บันทึกไม่สำเร็จ", (res && res.message) || "กรุณาลองใหม่อีกครั้ง");
+            }
+          })
+          .catch(function(err) {
+            State.isSubmitting = false;
+            showStatusPopup("error", "เกิดข้อผิดพลาด", err.message);
+          });
+      }
+
+      function handleClaimItem() {
+        const payload = {
+          itemId: document.getElementById("claim-item-id").value,
+          claimedBy: document.getElementById("claim-owner-name").value.trim(),
+          claimImage: State.tempImages.claim || ""
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังอัปเดตสถานะการส่งคืนเจ้าของ");
+
+        callBackend("claimItem", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              document.getElementById("modal-claim").classList.add("hidden");
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "เปลี่ยนสถานะเป็นส่งคืนเจ้าของแล้ว");
+              });
+            } else {
+              showStatusPopup("error", "บันทึกไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          })
+          .catch(function(err) {
+            State.isSubmitting = false;
+            showStatusPopup("error", "เกิดข้อผิดพลาด", err.message);
+          });
+      }
+
+      function handleAddSlide() {
+        const payload = {
+          title: document.getElementById("slide-title").value.trim(),
+          description: document.getElementById("slide-desc").value.trim(),
+          image: State.tempImages.slide || ""
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังเผยแพร่สไลด์ประชาสัมพันธ์");
+
+        callBackend("addSlide", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              document.getElementById("modal-slide").classList.add("hidden");
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "เพิ่มสไลด์ประชาสัมพันธ์เรียบร้อย");
+              });
+            } else {
+              showStatusPopup("error", "เพิ่มสไลด์ไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          })
+          .catch(function(err) {
+            State.isSubmitting = false;
+            showStatusPopup("error", "เกิดข้อผิดพลาด", err.message);
+          });
+      }
+
+      function handleDeleteSlide(slideId) {
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังลบสไลด์...", "กรุณารอสักครู่");
+        callBackend("deleteSlide", { slideId: slideId })
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "ลบสไลด์ออกจากระบบแล้ว");
+              });
+            } else {
+              showStatusPopup("error", "ลบไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          });
+      }
+
+      function handleToggleTeacher(userId, approved) {
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังอัปเดตสิทธิ์...", "กรุณารอสักครู่");
+        callBackend("toggleUserApproval", { userId: userId, approved: approved })
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "อัปเดตสถานะคุณครูเรียบร้อย");
+              });
+            } else {
+              showStatusPopup("error", "อัปเดตไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          });
+      }
+
+      function handleUpdateProfile() {
+        if (!State.currentUser) return;
+        const payload = {
+          userId: State.currentUser.id,
+          fullName: document.getElementById("prof-fullname").value.trim(),
+          position: document.getElementById("prof-position").value.trim(),
+          avatar: State.tempImages.profile || "",
+          existingAvatar: State.currentUser.avatar || ""
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังอัปเดตโปรไฟล์ของคุณ");
+        callBackend("updateProfile", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              State.currentUser.fullName = payload.fullName;
+              State.currentUser.position = payload.position;
+              if (res.avatar) State.currentUser.avatar = res.avatar;
+              SafeStore.set("TJW_USER", JSON.stringify(State.currentUser));
+              refreshAllViews();
+              showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "อัปเดตข้อมูลส่วนตัวเรียบร้อย");
+            } else {
+              showStatusPopup("error", "อัปเดตไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          });
+      }
+
+      function handleSaveSchoolLogo() {
+        if (!State.tempImages.logo) {
+          showStatusPopup("error", "กรุณาเลือกรูปภาพ", "โปรดเลือกรูปภาพโลโก้โรงเรียนก่อนกดบันทึก");
+          return;
+        }
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังอัปโหลดโลโก้โรงเรียนไปยัง Google Drive");
+        callBackend("updateSchoolLogo", { logoBase64: State.tempImages.logo })
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              State.config.SCHOOL_LOGO = res.logoUrl || State.tempImages.logo;
+              document.getElementById("modal-logo").classList.add("hidden");
+              syncAllLogos();
+              showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", "เปลี่ยนโลโก้โรงเรียนเรียบร้อย");
+            } else {
+              showStatusPopup("error", "อัปโหลดไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          });
+      }
+
+      function handleAddStudent() {
+        const payload = {
+          id: document.getElementById("adm-st-id").value.trim(),
+          name: document.getElementById("adm-st-name").value.trim(),
+          classRoom: document.getElementById("adm-st-class").value.trim()
+        };
+
+        State.isSubmitting = true;
+        showStatusPopup("loading", "กำลังบันทึกข้อมูล...", "กำลังเพิ่มข้อมูลนักเรียนลงฐานข้อมูล");
+        callBackend("addStudent", payload)
+          .then(function(res) {
+            State.isSubmitting = false;
+            if (res && res.success) {
+              document.getElementById("form-add-student").reset();
+              loadServerData().then(function() {
+                showStatusPopup("success", "บันทึกเสร็จเรียบร้อยแล้ว!", res.message);
+              });
+            } else {
+              showStatusPopup("error", "บันทึกไม่สำเร็จ", (res && res.message) || "เกิดข้อผิดพลาด");
+            }
+          });
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. INITIALIZATION (Non-blocking Boot)
+       * ------------------------------------------------------------------- */
+      function loadServerData() {
+        return callBackend("getInitialData", {})
+          .then(function(data) {
+            const syncBadge = document.getElementById("landing-sync-badge");
+            if (data && data.success) {
+              if (Array.isArray(data.users)) State.users = data.users;
+              if (Array.isArray(data.students) && data.students.length > 0) State.students = data.students;
+              if (Array.isArray(data.items)) State.items = data.items;
+              if (Array.isArray(data.slides) && data.slides.length > 0) State.slides = data.slides;
+              if (data.config) State.config = data.config;
+
+              if (syncBadge) {
+                syncBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>เชื่อมต่อฐานข้อมูลโรงเรียนเรียบร้อยแล้ว (' + State.items.length + ' รายการ)</span>';
+              }
+              refreshAllViews();
+            } else if (syncBadge) {
+              syncBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>พร้อมใช้งาน (โหมดออฟไลน์สำรอง)</span>';
+            }
+          })
+          .catch(function() {
+            const syncBadge = document.getElementById("landing-sync-badge");
+            if (syncBadge) {
+              syncBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>พร้อมใช้งาน (โหมดออฟไลน์สำรอง)</span>';
+            }
+          });
+      }
+
+      function initApp() {
+        // Restore saved session safely
+        const savedUserStr = SafeStore.get("TJW_USER");
+        if (savedUserStr) {
+          try {
+            State.currentUser = JSON.parse(savedUserStr);
+          } catch (e) {
+            State.currentUser = null;
+          }
+        }
+
+        refreshAllViews();
+        refreshIcons();
+
+        // Auto-advance carousel every 6 seconds
+        setInterval(function() {
+          if (!document.getElementById("app-shell").classList.contains("hidden") && State.slides.length > 1) {
+            State.currentSlideIdx = (State.currentSlideIdx + 1) % State.slides.length;
+            renderCarousel();
+          }
+        }, 6000);
+
+        // Fetch backend data asynchronously
+        loadServerData();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
